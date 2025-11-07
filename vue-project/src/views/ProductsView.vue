@@ -16,6 +16,8 @@
               </div>
             </router-link>
           </div>
+          <button v-if="isAuthenticated" @click="handleLogout" class="logout-btn">Выйти</button>
+          <button v-else @click="$router.push('/login')" class="login-btn">Войти</button>
         </div>
       </div>
     </header>
@@ -43,7 +45,8 @@
 
 <script>
 import { useCartStore } from '@/stores/cart'
-import { mapState } from 'pinia'
+import { useAuthStore } from '@/stores/auth'
+import { storeToRefs } from 'pinia'
 import ProductCard from '@/components/ProductCard.vue'
 import ProductModal from '@/components/ProductModal.vue'
 
@@ -52,6 +55,20 @@ export default {
   components: {
     ProductCard,
     ProductModal
+  },
+  setup() {
+    const cartStore = useCartStore()
+    const authStore = useAuthStore()
+    const { itemsCount, total } = storeToRefs(cartStore)
+    const { isAuthenticated } = storeToRefs(authStore)
+
+    return {
+      itemsCount,
+      total,
+      isAuthenticated,
+      cartStore,
+      authStore
+    }
   },
   data() {
     return {
@@ -125,7 +142,6 @@ export default {
     }
   },
   computed: {
-    ...mapState(useCartStore, ['itemsCount', 'total']),
     cartItemsCount() {
       return this.itemsCount
     },
@@ -135,14 +151,16 @@ export default {
   },
   methods: {
     handleAddToCart(product) {
-      const cartStore = useCartStore()
-      cartStore.addToCart(product)
+      this.cartStore.addToCart(product)
     },
     openProductModal(product) {
       this.selectedProduct = product
     },
     closeProductModal() {
       this.selectedProduct = null
+    },
+    handleLogout() {
+      this.authStore.logout()
     }
   }
 }
@@ -188,6 +206,7 @@ export default {
 .header-actions {
   display: flex;
   align-items: center;
+  gap: 16px;
 }
 
 .cart-info {
@@ -272,6 +291,42 @@ export default {
   font-family: 'Montserrat', sans-serif;
 }
 
+.logout-btn {
+  background: transparent;
+  border: 2px solid #D58C51;
+  color: #D58C51;
+  padding: 10px 20px;
+  border-radius: 0;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+  transition: all 0.2s ease;
+  font-family: 'Montserrat', sans-serif;
+}
+
+.logout-btn:hover {
+  background: #D58C51;
+  color: #161516;
+}
+
+.login-btn {
+  background: transparent;
+  border: 2px solid #D58C51;
+  color: #D58C51;
+  padding: 10px 20px;
+  border-radius: 0;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+  transition: all 0.2s ease;
+  font-family: 'Montserrat', sans-serif;
+}
+
+.login-btn:hover {
+  background: #D58C51;
+  color: #161516;
+}
+
 .products-container {
   flex: 1;
   overflow-y: auto;
@@ -320,6 +375,16 @@ export default {
 @media (max-width: 768px) {
   .products-grid {
     grid-template-columns: 312px;
+  }
+  
+  .header-content {
+    flex-direction: column;
+    gap: 16px;
+  }
+  
+  .header-actions {
+    flex-direction: column;
+    gap: 12px;
   }
 }
 </style>
